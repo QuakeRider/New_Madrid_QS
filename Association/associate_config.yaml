@@ -1,0 +1,160 @@
+# associate_config.yaml
+# =====================
+# Configuration for the PyOcto phase association runner (associate.py).
+#
+# Run with:   python associate.py --config associate_config.yaml
+# Resume:     python associate.py --resume ./association_output
+
+# ---------------------------------------------------------------------------
+# I/O Paths (required)
+# ---------------------------------------------------------------------------
+
+# Path to the ScopetoOcto output directory (must contain pyocto_stations.csv,
+# crs_info.json, and picks/YYYY-MM-DD/ subdirectories).
+scopetoocto_output_dir: "/mnt/stor/geoa/sgao/gmcy9z/New_Madrid/ScopetoOcto/quakescope_output"
+
+# Directory where association results will be written.
+output_dir: "./association_output"
+
+# ---------------------------------------------------------------------------
+# Time Range (required)
+# ---------------------------------------------------------------------------
+
+start: "2002-01-01"   # ISO date or datetime
+end:   "2025-03-31"
+
+# ---------------------------------------------------------------------------
+# Chunk Settings
+# ---------------------------------------------------------------------------
+
+# Size of each processing chunk.
+# Options: "day", "week", "month", "year"
+# Recommendation:
+#   - "month" balances memory use and checkpoint frequency for most datasets.
+#   - "week" gives finer checkpoints but more overhead; useful if the run
+#     crashes frequently or you have very high pick density.
+#   - "year" is fast but means losing up to a year of progress on failure.
+chunk_size: "month"
+
+# Seconds of picks to load beyond each chunk boundary on both sides.
+# This prevents events near midnight / month-end from being split.
+# Rule of thumb: >= maximum S-wave travel time across your network.
+# For NMSZ (950 km aperture, Vs ~ 3.5 km/s): ~270 s.  We default to 300 s.
+boundary_overlap_s: 300.0
+
+# ---------------------------------------------------------------------------
+# Velocity Model
+# ---------------------------------------------------------------------------
+
+# "nmsz_1d"     — pre-built 1D layered model (velocity_model_nmsz.py)
+#                 Requires pyrocko.  Build once with:
+#                   python velocity_model_nmsz.py --build
+# "homogeneous" — simple constant-velocity model; faster but less accurate.
+#                 Does not require pyrocko.  Useful for a quick first pass.
+velocity_model_type: "nmsz_1d"
+
+# Path to the binary travel-time table (only for nmsz_1d).
+# Created by: python velocity_model_nmsz.py --build --output <path>
+velocity_model_path: "./models/nmsz_velocity_model.bin"
+
+# For homogeneous model only (ignored when velocity_model_type is nmsz_1d)
+vp: 6.2   # km/s — average crustal Vp for NMSZ
+vs: 3.6   # km/s — average crustal Vs (Vp/Vs ~ 1.72)
+
+# Travel-time residual tolerance in seconds.
+# Picks within this window of the theoretical arrival time are accepted.
+# Start with 1.5–2.0 s for a regional network; tighten after inspecting results.
+vm_tolerance_s: 1.5
+
+# Maximum station–event distance (km) used in association and location.
+# 600 km covers the full NMSZ station aperture (W94.5 → E85 ≈ 950 km wide;
+# 600 km is sufficient because events are in the network interior).
+# Reduce to ~300 km if you only care about events in the NMSZ core.
+association_cutoff_distance_km: 600.0
+location_cutoff_distance_km: 600.0
+
+# ---------------------------------------------------------------------------
+# Search Space
+# ---------------------------------------------------------------------------
+
+# Depth limits [min, max] in km.  Positive = below surface.
+# NMSZ seismicity is almost entirely < 25 km.  Setting 35 km avoids
+# wasting computation below the Moho while still catching any deeper events.
+zlim_km: [0, 45]
+
+# Padding added to the station bounding box for the x/y search limits.
+# 50 km prevents events just outside the network from being clipped.
+xy_padding_km: 50.0
+
+# ---------------------------------------------------------------------------
+# Association Parameters
+# ---------------------------------------------------------------------------
+# See: https://pyocto.readthedocs.io/en/latest/pages/parameters.html
+
+# Minimum total picks required to declare an event.
+# NMSZ has dense coverage; 8 is reasonable and reduces false positives.
+# Reduce to 6 for sparse periods (pre-2010) or remote sub-regions.
+n_picks: 6
+
+# Minimum P picks required.
+n_p_picks: 3
+
+# Minimum S picks required.
+n_s_picks: 2
+
+# Minimum combined P+S picks required.
+n_p_and_s_picks: 2
+
+# Tolerance on pick matching during refinement (seconds).
+# Should be <= vm_tolerance_s.
+pick_match_tolerance: 1.5
+
+# Minimum time between two events (seconds).
+# PyOcto will not output two events closer than this.
+min_interevent_time_s: 3.0
+
+# Minimum octree node size for association (km).
+# Roughly equal to your station spacing.  NMSZ ≈ 30–50 km average spacing.
+min_node_size_km: 10.0
+
+# Minimum node size for the location refinement step (km).
+min_node_size_location_km: 1.5
+
+# Distance-based pick inclusion criterion.
+# Discard a station's picks if fewer than this fraction of closer stations
+# also have picks.  Reduces false associations from noisy far stations.
+min_pick_fraction: 0.25
+
+# Location search depth (number of octree splits).  Higher = more accurate
+# but slower.  Default 6 is a good balance for regional networks.
+location_split_depth: 6
+
+# Fraction of location_split_depth used for dense sampling vs. descent.
+# Must be < location_split_depth.
+location_split_return: 4
+
+# Number of location refinement iterations.
+refinement_iterations: 3
+
+# PyOcto internal time-slicing (seconds).  This is PyOcto's own internal
+# sub-division of the picks; independent of our outer chunk loop.
+# 1200 s (20 min) is the default and works well for most cases.
+pyocto_time_slicing_s: 1200.0
+
+# Number of threads for PyOcto's internal C++ backend.
+# null = auto-detect (uses all available CPU cores, which is what you want).
+# PyOcto parallelises internally; do NOT wrap the outer loop in multiprocessing.
+n_threads: null
+
+# ---------------------------------------------------------------------------
+# Output Settings
+# ---------------------------------------------------------------------------
+
+# Gaussian pick uncertainty (seconds) written to the NLL .obs file.
+# 0.05 s is a reasonable default for ML picker outputs.
+nll_pick_std_s: 0.05
+
+# Save per-chunk intermediate files (events.csv, assignments.csv) to
+# association_output/chunks/CHUNK_KEY/ for debugging.
+# Disable for long runs to save disk space.
+save_chunk_files: true

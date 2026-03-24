@@ -1,0 +1,129 @@
+# associate_config.yaml
+# =====================
+# Configuration for the PyOcto phase association runner (associate.py).
+# Updated for the broader Central U.S. study region:
+#   NMSZ + St. Genevieve Fault Zone + Wabash Valley Seismic Zone
+#   ~34–40°N, 94–85°W
+#
+# Run with:   python associate.py --config associate_config.yaml
+# Resume:     python associate.py --resume ./association_output
+#
+# VELOCITY MODEL CHANGE FROM NMSZ-ONLY CONFIG
+# -------------------------------------------
+# The NMSZ-specific model (velocity_model_nmsz.py / Park et al. 2015) is
+# replaced by a CRUST1.0 regional average (velocity_model_cus.py).
+# This model covers the full 34–40°N, 94–85°W region rather than only
+# the PANDA network footprint.  It is deliberately looser (tolerance 2.0 s
+# vs. 1.5 s) because a regional average cannot match local structure as well
+# as a zone-specific model.  Precise location is handled by the NLL step
+# using the full 3D CRUST1.0 grid.
+
+# ---------------------------------------------------------------------------
+# I/O Paths (required)
+# ---------------------------------------------------------------------------
+
+scopetoocto_output_dir: "../ScopetoOcto/quakescope_output"
+output_dir: "./association_output_V2"
+
+# ---------------------------------------------------------------------------
+# Time Range (required)
+# ---------------------------------------------------------------------------
+
+start: "2002-01-01"
+end:   "2025-03-31"
+
+# ---------------------------------------------------------------------------
+# Chunk Settings
+# ---------------------------------------------------------------------------
+
+chunk_size: "month"
+
+# Boundary overlap: >= max S-wave travel time across network.
+# For ~600 km aperture at Vs ~3.5 km/s → ~170 s.  Use 300 s to be safe.
+boundary_overlap_s: 300.0
+
+# ---------------------------------------------------------------------------
+# Velocity Model
+# ---------------------------------------------------------------------------
+
+# "cus_1d"       — CRUST1.0 regional average (velocity_model_cus.py)
+#                  Recommended for the multi-zone CUS region.
+#                  Build once with: python velocity_model_cus.py --build
+# "nmsz_1d"      — Park+2015 NMSZ-specific model (velocity_model_nmsz.py)
+#                  Use only if running NMSZ-only with the original config.
+# "homogeneous"  — constant Vp/Vs, no external dependencies.
+velocity_model_type: "cus_1d"
+
+# Path to the binary travel-time table for the cus_1d model.
+# Build with: python velocity_model_cus.py --build --output <path>
+velocity_model_path: "./models/cus_velocity_model.bin"
+
+# CRUST1.0 data directory (auto-downloaded by velocity_model_cus.py --build)
+crust1_data_dir: "./crust1_data"
+
+# For homogeneous model only (ignored for cus_1d / nmsz_1d)
+vp: 6.0   # km/s — CUS crustal average
+vs: 3.5   # km/s
+
+# Travel-time residual tolerance (seconds).
+# Increased to 2.0 s from 1.5 s because a regional average model has larger
+# residuals than a zone-specific model.  Reduce to 1.5 s if you find the
+# association is producing too many false positives after reviewing results.
+vm_tolerance_s: 2.0
+
+# Maximum station–event distance for association and location.
+# 600 km covers the full network aperture for the CUS region.
+association_cutoff_distance_km: 600.0
+location_cutoff_distance_km: 600.0
+
+# ---------------------------------------------------------------------------
+# Search Space
+# ---------------------------------------------------------------------------
+
+# Depth limits: 0–45 km covers all expected CUS seismicity (mostly < 25 km)
+# plus margin for any unexpectedly deeper events.
+zlim_km: [0, 45]
+
+# Padding around station bounding box for x/y search limits.
+xy_padding_km: 50.0
+
+# ---------------------------------------------------------------------------
+# Association Parameters
+# ---------------------------------------------------------------------------
+
+# n_picks: Minimum total picks to declare an event.
+# IMPORTANT: The CUS network is dense near NMSZ but sparse in the Wabash
+# Valley and parts of St. Genevieve.  n_picks=8 is appropriate where coverage
+# is dense; reduce to 6 if you are missing real events in sparse areas.
+# A good workflow: run with n_picks=8 first, inspect completeness vs. known
+# catalog (e.g. ISC, ANSS), then re-run with n_picks=6 if needed.
+n_picks: 6
+
+n_p_picks: 3
+n_s_picks: 2
+n_p_and_s_picks: 3
+
+pick_match_tolerance: 2.0     # <= vm_tolerance_s
+min_interevent_time_s: 3.0
+
+# min_node_size_km: roughly equal to average station spacing.
+# CUS network has ~30–80 km spacing depending on sub-region.
+# 15 km is a reasonable compromise.
+min_node_size_km: 15.0
+min_node_size_location_km: 2.0
+
+min_pick_fraction: 0.25
+
+location_split_depth: 6
+location_split_return: 4
+refinement_iterations: 3
+
+pyocto_time_slicing_s: 1200.0
+n_threads: null
+
+# ---------------------------------------------------------------------------
+# Output Settings
+# ---------------------------------------------------------------------------
+
+nll_pick_std_s: 0.05
+save_chunk_files: false

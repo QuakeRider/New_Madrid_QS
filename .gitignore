@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+*.egg
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Distribution / packaging
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Output directories (generated data  too large for version control)
+/ScopetoOcto/quakescope_output/
+/Association/association_output/
+/Association/association_output_V2/
+/Association/crust1_data/
+/Association/models/
+/Location/crust1_data/
+/Location/nll_grids/
+/Location/nll_output/
+
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,133 @@
+# nll_locate_config.yaml
+# ======================
+# Configuration for the NLL location runner (nll_locate.py).
+# Updated for the broader CUS study region using 3D CRUST1.0 velocity grids.
+#
+# WORKFLOW (first run):
+#   1. Build CRUST1.0 velocity model grids (one-time):
+#        python crust1_to_nll.py
+#   2. Run Grid2Time to compute travel-time tables (one-time per station set):
+#        python nll_locate.py --config nll_locate_config.yaml --only-tt
+#   3. Run NLLoc location on all events:
+#        python nll_locate.py --config nll_locate_config.yaml --skip-grids
+#
+# SUBSEQUENT RUNS (obs file updated, same stations):
+#        python nll_locate.py --config nll_locate_config.yaml --skip-grids
+#
+# If stations change, re-run Grid2Time:
+#        python nll_locate.py --config nll_locate_config.yaml --only-tt
+
+# ---------------------------------------------------------------------------
+# I/O Paths (required)
+# ---------------------------------------------------------------------------
+
+obs_path:      "/mnt/stor/geoa/sgao/gmcy9z/New_Madrid/Association/association_output_V2/catalog.obs"
+stations_path: "/mnt/stor/geoa/sgao/gmcy9z/New_Madrid/ScopetoOcto/quakescope_output/pyocto_stations.csv"
+crs_path:      "/mnt/stor/geoa/sgao/gmcy9z/New_Madrid/ScopetoOcto/quakescope_output/crs_info.json"
+output_dir:    "./nll_output"
+
+# ---------------------------------------------------------------------------
+# NLL Executables
+# ---------------------------------------------------------------------------
+
+nll_bin_dir: "/mnt/stor/geoa/sgao/gmcy9z/LISA/MinerFlow_V1/bin/"    # e.g. "/opt/NLL/bin"
+
+# ---------------------------------------------------------------------------
+# Velocity Model Mode
+# ---------------------------------------------------------------------------
+# "3d_crust1" : Use pre-built 3D CRUST1.0 grids (recommended).
+#               Build with: python crust1_to_nll.py
+# "1d"        : Use a 1D layered model via Vel2Grid (legacy/fallback).
+
+velocity_mode: "3d_crust1"
+
+# ---------------------------------------------------------------------------
+# 3D Grid Paths (velocity_mode: 3d_crust1)
+# ---------------------------------------------------------------------------
+
+vel_grid_p_path: "/mnt/stor/geoa/sgao/gmcy9z/New_Madrid/Location/nll_grids/cus_crust1.P.mod.hdr"
+vel_grid_s_path: "/mnt/stor/geoa/sgao/gmcy9z/New_Madrid/Location/nll_grids/cus_crust1.S.mod.hdr"
+
+# ---------------------------------------------------------------------------
+# Geographic Projection (TRANS)
+# ---------------------------------------------------------------------------
+# Must match orig_lat / orig_lon used in crust1_to_nll.py.
+
+trans_orig_lat:  36.982215
+trans_orig_lon: -89.7287025
+
+# ---------------------------------------------------------------------------
+# 1D Velocity Model (velocity_mode: 1d only)
+# ---------------------------------------------------------------------------
+
+velocity_model:
+  - [  0.0,  2.50,  1.20]
+  - [  2.0,  5.40,  3.12]
+  - [  5.0,  5.80,  3.35]
+  - [ 10.0,  6.20,  3.58]
+  - [ 15.0,  6.50,  3.76]
+  - [ 20.0,  6.65,  3.84]
+  - [ 30.0,  6.85,  3.96]
+  - [ 40.0,  7.10,  4.11]
+  - [ 45.0,  8.10,  4.68]
+
+# ---------------------------------------------------------------------------
+# Vel2Grid Grid (velocity_mode: 1d only)
+# ---------------------------------------------------------------------------
+
+vel_grid:
+  x_num:   501
+  y_num:   501
+  z_num:    51
+  dx:       2.0
+  dy:       2.0
+  dz:       1.0
+  x_orig: -500.0
+  y_orig: -500.0
+  z_orig:   -2.0
+
+# ---------------------------------------------------------------------------
+# NLLoc Search Grid
+# ---------------------------------------------------------------------------
+# Must be smaller than the velocity / TT grid.
+# CUS events expected within ~300 km of origin; depths < 40 km.
+
+loc_grid:
+  x_num:   401
+  y_num:   401
+  z_num:    26
+  dx:       1.0
+  dy:       1.0
+  dz:       1.0
+  x_orig: -400.0
+  y_orig: -300.0
+  z_orig:   -2.0
+
+# ---------------------------------------------------------------------------
+# NLLoc Location Parameters
+# ---------------------------------------------------------------------------
+
+# min_node_size 0.1 km: pick uncertainty (~0.05 s × 3.5 km/s ≈ 0.18 km)
+# makes going finer pointless.
+# max_num_nodes 75000: sufficient for regional search.
+# num_scatter 0: disables scatter files — saves large disk space for
+# big catalogs. Set to 5000 to enable uncertainty ellipses.
+locsearch: "OCT  10 10 4  0.1  150000  5000  1  5000"
+
+locmeth: "EDT_OT_WT  9999.0  4  -1  -1  -1  6  1"
+
+locgau_sigma:  0.05
+locgau_corr:   0.0
+
+locgau2_sigma0:  0.01
+locgau2_coeff:   0.05
+locgau2_exp:     2.0
+
+locqual2err: [0.5, 1.0, 2.0, 4.0, 9999.0]
+
+phase_id_p: "P  P p Pg Pb Pn P1 P2"
+phase_id_s: "S  S s Sg Sb Sn S1 S2"
+
+# SAVE_NLLOC_SUM: summary .hyp only.
+# Change to SAVE_NLLOC_ALL to add per-event scatter/grid files.
+lochypout: "SAVE_NLLOC_ALL"
